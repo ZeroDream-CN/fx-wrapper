@@ -1,15 +1,11 @@
 # Windows MSVC binaries (local backend agent)
+# Enable by setting Woodpecker project Pipeline path to: ci/
+#
 # Requires on the agent host: Visual Studio 2022/Build Tools (C++), CMake, Git, PowerShell
 #
 # Secrets (repo settings):
 #   clone_token   — Gitea Access Token（至少 read:repository；可与 release_token 用同一枚）
-#                   事件请勾选 push / tag（如需 PR 构建再勾选 pull_request）
 #   release_token — forge API token（仅 tag 发布需要；可与 clone_token 相同）
-#
-# 说明：
-# 1) Windows Git Credential Manager 会劫持默认 HTTPS clone（OAuthAuthenticationModes 报错）
-# 2) 本仓库 SSH 实际以 root@host:2233 使用（系统 SSH），与 Gitea Deploy Key(git@) 不是同一套认证
-# 因此跳过默认 clone，改用 Token + HTTPS，并显式关掉 credential helper。
 
 when:
   - event: push

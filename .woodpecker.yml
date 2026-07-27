@@ -1,4 +1,6 @@
 # Linux musl binaries + web frontend (Docker agent)
+# Fallback entry for default Woodpecker discovery (.woodpecker.yml).
+# For Linux + Windows together, set project Pipeline path to: ci/
 
 when:
   - event: push
