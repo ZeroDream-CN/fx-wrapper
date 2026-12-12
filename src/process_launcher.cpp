@@ -204,7 +204,10 @@ bool LaunchFXServer(int argc, char* argv[], LaunchedProcess& outProcess, std::st
             TRUE,
             CREATE_SUSPENDED,
             nullptr,
-            wrapperDir.c_str(),
+            // 继承调用方的工作目录：面板 / txAdmin 会在自己的 CWD 下传相对参数（如
+            // `+exec server.cfg`、相对 resources/），强行把 CWD 设为 wrapper 所在目录
+            // 会导致找不到 server.cfg 与资源。传 nullptr 表示沿用父进程 CWD。
+            nullptr,
             &startupInfo,
             &processInfo)) {
         outError = "CreateProcessA failed for FXServer.exe. GetLastError=" + std::to_string(GetLastError());
@@ -287,13 +290,18 @@ bool LaunchFXServer(int argc, char* argv[], LaunchedProcess& outProcess, std::st
     outProcess.commandLine = BuildCommandLine(argc, argv);
 
     std::vector<std::string> argStorage;
-    std::vector<char*> argPointers;
+    // 先把所有参数放齐再取 data()：vector 扩容会让先前取的指针悬空，
+    // 导致传给 FXServer 的 argv 变成乱码（+exec server.cfg 等参数被破坏）。
+    argStorage.reserve(static_cast<std::size_t>(argc) + 1);
     argStorage.emplace_back(fxServerPath);
-    argPointers.push_back(argStorage.back().data());
-
     for (int index = 1; index < argc; ++index) {
         argStorage.emplace_back(argv[index]);
-        argPointers.push_back(argStorage.back().data());
+    }
+
+    std::vector<char*> argPointers;
+    argPointers.reserve(argStorage.size() + 1);
+    for (std::string& argument : argStorage) {
+        argPointers.push_back(argument.data());
     }
     argPointers.push_back(nullptr);
 
