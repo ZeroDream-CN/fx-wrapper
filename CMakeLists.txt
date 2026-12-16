@@ -18,6 +18,7 @@ set(FX_HOOK_COMMON_SOURCES
     src/hook/module_watcher.cpp
     src/hook/hooks.cpp
     src/hook/node_hooks.cpp
+    src/hook/pack_overlay.cpp
     src/hook/update_check.cpp
 )
 

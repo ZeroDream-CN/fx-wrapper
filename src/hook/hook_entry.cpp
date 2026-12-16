@@ -3,6 +3,7 @@
 #include "lua_os_patch.h"
 #include "module_watcher.h"
 #include "node_hooks.h"
+#include "pack_overlay.h"
 #include "update_check.h"
 
 #include "platform/platform.h"
@@ -15,9 +16,13 @@ void HookWorkerThread() {
     PlatformSleepMs(200);
     DebugLogLine("[fx-hook] Hook worker started");
 
-    ScheduleLuaOsExecuteHookInstall();
-    ScheduleNodePermissionHookInstall();
-    StartModuleWatcher([]() { ScheduleScriptingHookInstall(); });
+    if (ShouldApplySandboxBypass()) {
+        ScheduleLuaOsExecuteHookInstall();
+        ScheduleNodePermissionHookInstall();
+        StartModuleWatcher([]() { ScheduleScriptingHookInstall(); });
+    } else {
+        DebugLogLine("[fx-hook] Sandbox bypass disabled via ZD_DISABLE_SANDBOX=0");
+    }
 }
 
 void UpdateCheckThread() {
@@ -35,6 +40,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
         case DLL_PROCESS_ATTACH:
             DisableThreadLibraryCalls(module);
             InstallProcessSpawnHooks();
+            InitPackOverlayHooks();
             std::thread(HookWorkerThread).detach();
             std::thread(UpdateCheckThread).detach();
             break;
